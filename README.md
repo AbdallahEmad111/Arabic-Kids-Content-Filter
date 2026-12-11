@@ -51,8 +51,8 @@ Arabic-Kids-Content-Filter/
 
 ### 1. Clone the Repository & Create a Virtual Environment
 ```bash
-git clone https://github.com/<your-username>/<your-repo-name>.git
-cd <your-repo-name>
+git clone https://github.com/AbdallahEmad111/Arabic-Kids-Content-Filter
+cd Arabic-Kids-Content-Filter
 
 python -m venv venv
 # On Windows:
