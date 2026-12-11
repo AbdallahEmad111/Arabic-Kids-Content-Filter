@@ -1,0 +1,112 @@
+{
+  "dataset_size": 860,
+  "train_size": 688,
+  "test_size": 172,
+  "vocab_size_bow": 1198,
+  "vocab_size_seq": 1200,
+  "sequence_length": 40,
+  "classes": [
+    "Safe",
+    "Supervision",
+    "Unsafe"
+  ],
+  "accuracies": {
+    "GRU_Attention": 100.0,
+    "GRU": 100.0,
+    "LSTM": 99.42,
+    "SimpleRNN": 100.0,
+    "NaiveBayes": 100.0
+  },
+  "gru_classification_report": {
+    "Safe": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 64.0
+    },
+    "Supervision": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 54.0
+    },
+    "Unsafe": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 54.0
+    },
+    "accuracy": 1.0,
+    "macro avg": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 172.0
+    },
+    "weighted avg": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 172.0
+    }
+  },
+  "gru_confusion_matrix": [
+    [
+      64,
+      0,
+      0
+    ],
+    [
+      0,
+      54,
+      0
+    ],
+    [
+      0,
+      0,
+      54
+    ]
+  ],
+  "gru_history": {
+    "accuracy": [
+      0.5018,
+      0.8855,
+      0.9836,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "val_accuracy": [
+      0.6667,
+      0.9928,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ]
+  }
+}

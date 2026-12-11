@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arabic Kids Content Filter | فلتر محتوى الأطفال الذكي</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-main: #0b0f19;
+      --bg-card: #111827;
+      --bg-elevated: #1e293b;
+      --bg-inner: #0a0e17;
+      --border: #243044;
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --accent: #6366f1;
+      --accent-hover: #4f46e5;
+      --safe: #10b981;
+      --safe-bg: rgba(16, 185, 129, 0.14);
+      --sup: #f59e0b;
+      --sup-bg: rgba(245, 158, 11, 0.14);
+      --unsafe: #ef4444;
+      --unsafe-bg: rgba(239, 68, 68, 0.14);
+      --neg: #38bdf8;
+      --neg-bg: rgba(56, 189, 248, 0.15);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', sans-serif; }
+    body { background: var(--bg-main); color: var(--text-primary); min-height: 100vh; line-height: 1.6; }
+
+    header {
+      background: linear-gradient(135deg, #111827 0%, #172036 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 18px 32px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .brand-icon {
+      width: 46px; height: 46px; border-radius: 12px;
+      background: linear-gradient(135deg, #6366f1, #10b981);
+      display: grid; place-items: center; font-size: 24px;
+      box-shadow: 0 4px 20px rgba(99, 102, 241, 0.35);
+    }
+    .brand h1 { font-size: 1.25rem; font-weight: 800; }
+    .brand p { font-size: 0.82rem; color: var(--text-secondary); }
+
+    .status-badge {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--bg-elevated); border: 1px solid var(--border);
+      padding: 6px 14px; border-radius: 999px; font-size: 0.8rem; color: var(--safe);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--safe); animation: pulse 1.8s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.35;} }
+
+    .tabs {
+      display: flex; gap: 8px; padding: 14px 32px;
+      background: #0e1320; border-bottom: 1px solid var(--border); overflow-x: auto;
+    }
+    .tab-btn {
+      background: transparent; border: 1px solid transparent;
+      color: var(--text-secondary); padding: 9px 18px; border-radius: 10px;
+      cursor: pointer; font-weight: 700; font-size: 0.9rem; transition: 0.2s;
+    }
+    .tab-btn:hover { color: var(--text-primary); background: var(--bg-elevated); }
+    .tab-btn.active {
+      background: rgba(99, 102, 241, 0.16);
+      color: #a5b4fc; border-color: rgba(99, 102, 241, 0.45);
+    }
+
+    .container { max-width: 1340px; margin: 0 auto; padding: 24px 32px; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .grid-top { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 22px; margin-bottom: 24px; }
+    @media (max-width: 960px) { .grid-top { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 20px;
+    }
+    .card-title {
+      font-size: 1rem; font-weight: 800; margin-bottom: 14px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+
+    .control-label { font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 8px; display: block; font-weight: 600; }
+    .pill-group { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .pill {
+      flex: 1; min-width: 95px; padding: 9px 10px; border-radius: 10px;
+      background: var(--bg-elevated); border: 1px solid var(--border);
+      color: var(--text-secondary); cursor: pointer; text-align: center;
+      font-size: 0.8rem; font-weight: 700; transition: 0.15s; user-select: none;
+    }
+    .pill.active {
+      background: var(--accent); color: #fff; border-color: var(--accent);
+      box-shadow: 0 4px 14px rgba(99, 102, 241, 0.35);
+    }
+
+    textarea {
+      width: 100%; min-height: 96px; background: var(--bg-inner);
+      border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px; color: var(--text-primary); font-size: 0.98rem;
+      resize: vertical; outline: none; transition: 0.2s;
+    }
+    textarea:focus { border-color: var(--accent); }
+
+    .presets { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 16px; }
+    .preset-btn {
+      background: var(--bg-elevated); border: 1px solid var(--border);
+      color: #cbd5e1; padding: 6px 12px; border-radius: 8px;
+      font-size: 0.78rem; cursor: pointer; transition: 0.2s;
+    }
+    .preset-btn:hover { border-color: var(--accent); color: #fff; }
+
+    .analyze-btn {
+      width: 100%; padding: 12px; border: none; border-radius: 12px;
+      background: linear-gradient(135deg, #6366f1, #4f46e5);
+      color: #fff; font-size: 1rem; font-weight: 800; cursor: pointer;
+      transition: 0.2s; box-shadow: 0 6px 20px rgba(79, 70, 229, 0.35);
+    }
+    .analyze-btn:hover { transform: translateY(-1px); }
+    .analyze-btn:disabled { opacity: 0.65; cursor: wait; transform: none; }
+
+    .decision-box {
+      border-radius: 14px; padding: 18px; border: 1px solid var(--border);
+      background: var(--bg-elevated); margin-bottom: 16px; transition: 0.25s;
+    }
+    .decision-box.Safe { border-color: var(--safe); background: var(--safe-bg); }
+    .decision-box.Supervision { border-color: var(--sup); background: var(--sup-bg); }
+    .decision-box.Unsafe { border-color: var(--unsafe); background: var(--unsafe-bg); }
+
+    .decision-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 10px; }
+    .decision-badge { font-size: 1.15rem; font-weight: 800; }
+    .Safe .decision-badge { color: var(--safe); }
+    .Supervision .decision-badge { color: var(--sup); }
+    .Unsafe .decision-badge { color: var(--unsafe); }
+
+    .policy-note {
+      display: inline-block; margin-top: 8px; padding: 4px 10px;
+      border-radius: 8px; font-size: 0.76rem; font-weight: 700;
+      background: rgba(99, 102, 241, 0.2); color: #c7d2fe; border: 1px solid rgba(99, 102, 241, 0.4);
+    }
+
+    .models-mini-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 12px; }
+    .mini-model-card {
+      background: var(--bg-inner); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 12px;
+      display: flex; justify-content: space-between; align-items: center; transition: 0.2s;
+    }
+    .mini-model-card.selected { border-color: var(--accent); background: rgba(99, 102, 241, 0.08); }
+    .tag { padding: 3px 9px; border-radius: 6px; font-size: 0.75rem; font-weight: 800; }
+    .tag.Safe { background: var(--safe-bg); color: var(--safe); }
+    .tag.Supervision { background: var(--sup-bg); color: var(--sup); }
+    .tag.Unsafe { background: var(--unsafe-bg); color: var(--unsafe); }
+
+    .pipeline-section { margin-top: 6px; }
+    .pipeline-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 16px; flex-wrap: wrap; gap: 12px;
+    }
+    .pipeline-title-group { display: flex; align-items: center; gap: 12px; }
+    .pipeline-title-group h2 { font-size: 1.2rem; font-weight: 800; color: var(--text-primary); }
+    .nlp-pill {
+      background: #171e31; border: 1px solid #2e3a59; color: #818cf8;
+      padding: 4px 12px; border-radius: 8px; font-size: 0.78rem; font-weight: 700;
+      font-family: monospace;
+    }
+    .pipeline-status { font-size: 0.85rem; color: var(--text-secondary); font-weight: 600; }
+
+    .pipeline-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1100px) { .pipeline-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 640px) { .pipeline-grid { grid-template-columns: 1fr; } }
+
+    .pipe-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 250px;
+    }
+    .pipe-top {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 14px;
+    }
+    .stage-badge {
+      padding: 4px 12px; border-radius: 8px; font-size: 0.78rem; font-weight: 800;
+    }
+    .stage-badge.s1 { background: rgba(56, 189, 248, 0.14); color: #38bdf8; }
+    .stage-badge.s2 { background: rgba(99, 102, 241, 0.16); color: #818cf8; }
+    .stage-badge.s3 { background: rgba(245, 158, 11, 0.16); color: #fbbf24; }
+    .stage-badge.s4 { background: rgba(16, 185, 129, 0.16); color: #34d399; }
+
+    .eng-label { font-size: 0.8rem; color: var(--text-secondary); font-family: monospace; }
+    .pipe-card h3 { font-size: 1rem; font-weight: 800; margin-bottom: 6px; color: var(--text-primary); }
+    .pipe-desc { font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 14px; line-height: 1.5; }
+
+    .pipe-inner-box {
+      background: var(--bg-inner);
+      border: 1px solid #1e293b;
+      border-radius: 12px;
+      padding: 14px;
+      min-height: 92px;
+      flex: 1;
+      display: flex;
+      align-items: center;
+    }
+    .clean-text-val { color: #34d399; font-size: 0.9rem; font-weight: 600; width: 100%; }
+    .seq-val {
+      font-family: monospace; font-size: 0.8rem; color: #94a3b8;
+      direction: ltr; text-align: left; width: 100%; word-break: break-word;
+    }
+
+    .tokens-wrap { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; align-content: flex-start; }
+    .tok {
+      padding: 3px 9px; border-radius: 7px; font-size: 0.78rem; font-weight: 700;
+      background: var(--bg-elevated); border: 1px solid var(--border); color: #e2e8f0;
+    }
+    .tok.safe { background: var(--safe-bg); border-color: var(--safe); color: var(--safe); }
+    .tok.negation { background: var(--neg-bg); border-color: var(--neg); color: var(--neg); }
+    .tok.supervision { background: var(--sup-bg); border-color: var(--sup); color: var(--sup); }
+    .tok.unsafe, .tok.custom_blocked { background: var(--unsafe-bg); border-color: var(--unsafe); color: var(--unsafe); }
+
+    .probs-wrap { width: 100%; margin-top: auto; }
+    .prob-row { margin-bottom: 12px; }
+    .prob-row:last-child { margin-bottom: 0; }
+    .prob-meta { display: flex; justify-content: space-between; font-size: 0.8rem; font-weight: 700; margin-bottom: 5px; }
+    .bar-bg { height: 7px; background: #1e293b; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.35s ease; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { padding: 11px 14px; border-bottom: 1px solid var(--border); text-align: right; }
+    th { color: var(--text-secondary); font-weight: 700; background: #0e1320; }
+
+    .cm-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 420px; margin: 12px auto; }
+    .cm-cell {
+      padding: 16px; border-radius: 10px; text-align: center; cursor: pointer;
+      background: var(--bg-elevated); border: 1px solid var(--border); transition: 0.2s;
+    }
+    .cm-cell.diag { background: rgba(16, 185, 129, 0.16); border-color: var(--safe); }
+    .cm-cell:hover { transform: scale(1.03); border-color: var(--accent); }
+
+    .inline-form { display: flex; gap: 10px; margin-bottom: 14px; }
+    .inline-form input {
+      flex: 1; background: var(--bg-inner); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 14px; color: #fff; outline: none;
+    }
+    .btn-sm {
+      background: var(--accent); color: #fff; border: none;
+      padding: 0 18px; border-radius: 10px; font-weight: 700; cursor: pointer;
+    }
+    .blocked-chip {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--unsafe-bg); border: 1px solid var(--unsafe);
+      color: #fca5a5; padding: 5px 12px; border-radius: 999px; font-size: 0.82rem; margin: 4px;
+    }
+    .blocked-chip button {
+      background: none; border: none; color: #fff; cursor: pointer; font-weight: 800;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-icon">🛡️</div>
+    <div>
+      <h1>Arabic Kids Content Filter</h1>
+      <p>نظام الرقابة الأبوية الذكي لتصنيف المحتوى العربي</p>
+    </div>
+  </div>
+  <div class="status-badge">
+    <span class="dot"></span>
+    <span id="server-status">النماذج الخمسة متصلة وجاهزة</span>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="tab-btn active" onclick="switchTab('lab', this)">🧪 المختبر التفاعلي الحي</button>
+  <button class="tab-btn" onclick="switchTab('metrics', this)">📊 مقارنة النماذج والأداء</button>
+  <button class="tab-btn" onclick="switchTab('parental', this)">🔒 سجل الفحص والرقابة الأبوية</button>
+</nav>
+
+<div class="container">
+
+  <!-- TAB 1: INTERACTIVE LAB -->
+  <section id="tab-lab" class="tab-panel active">
+
+    <div class="grid-top">
+      <div class="card">
+        <div class="card-title"><span>1. إعدادات الفحص والنموذج</span></div>
+
+        <label class="control-label">الفئة العمرية للطفل (تُعدّل حساسية الفلتر تلقائيًا):</label>
+        <div class="pill-group" id="age-pills">
+          <div class="pill active" data-val="4-7">🧸 4 – 7 سنوات (حماية قصوى)</div>
+          <div class="pill" data-val="8-11">🎒 8 – 11 سنة (متوسط)</div>
+          <div class="pill" data-val="12-15">🎧 12 – 15 سنة (ناشئ)</div>
+        </div>
+
+        <label class="control-label">نموذج الذكاء الاصطناعي المُختار:</label>
+        <div class="pill-group" id="model-pills">
+          <div class="pill active" data-val="GRU_Attention">GRU + Attention</div>
+          <div class="pill" data-val="GRU">GRU</div>
+          <div class="pill" data-val="LSTM">LSTM</div>
+          <div class="pill" data-val="SimpleRNN">SimpleRNN</div>
+          <div class="pill" data-val="NaiveBayes">Naive Bayes</div>
+        </div>
+
+        <label class="control-label">أدخل عنوان الفيديو، القصة، أو التعليق العربي:</label>
+        <textarea id="input-text" placeholder="اكتب النص العربي هنا لفحصه بالذكاء الاصطناعي...">في هذا الدرس نحذر الأطفال من التنمر الإلكتروني ونرفض العنف تماماً</textarea>
+
+        <div class="presets">
+          <button class="preset-btn" onclick="setPreset('شرح المعلم درس الكواكب والمجموعة الشمسية بطريقة ممتعة للأطفال')">✅ درس تعليمي آمن</button>
+          <button class="preset-btn" onclick="setPreset('دخل البطل إلى القلعة المهجورة في منتصف الليل وسط أصوات الأشباح')">⚠️ مغامرة ورعب خفيف</button>
+          <button class="preset-btn" onclick="setPreset('في هذا الدرس نحذر الأطفال من التنمر الإلكتروني ونرفض العنف تماماً')">🧠 اختبار السياق والنفي</button>
+          <button class="preset-btn" onclick="setPreset('مشاهد دموية عنيفة تظهر إطلاق النار والضرب المبرح والشتائم')">🚫 محتوى عنيف محظور</button>
+        </div>
+
+        <button id="analyze-btn" class="analyze-btn" onclick="runAnalysis(true)">🔍 فحص المحتوى الآن بالذكاء الاصطناعي</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>2. قرار الفلتر النهائي ومقارنة النماذج</span>
+          <span id="latency-badge" style="font-size:0.78rem; color:var(--text-secondary);">— ms</span>
+        </div>
+
+        <div id="decision-box" class="decision-box Safe">
+          <div class="decision-header">
+            <span id="decision-label" class="decision-badge">في انتظار الفحص...</span>
+            <span id="decision-conf" style="font-weight:800;">—%</span>
+          </div>
+          <p id="decision-reason" style="font-size:0.88rem; color:#e2e8f0;">اضغط على زر "فحص المحتوى الآن" لتشغيل النماذج المتدربة.</p>
+          <div id="policy-badge-wrap"></div>
+        </div>
+
+        <div class="control-label" style="margin-top:14px;">مقارنة قرار النماذج الخمسة في نفس اللحظة:</div>
+        <div class="models-mini-grid" id="all-models-grid"></div>
+      </div>
+    </div>
+
+    <!-- Bottom Row: 4-Stage Horizontal NLP Pipeline -->
+    <div class="pipeline-section">
+      <div class="pipeline-header">
+        <div class="pipeline-title-group">
+          <h2>خطوات معالجة النص واتخاذ القرار</h2>
+          <span class="nlp-pill">NLP Pipeline</span>
+        </div>
+        <span id="pipeline-status" class="pipeline-status">في انتظار إدخال نص...</span>
+      </div>
+
+      <div class="pipeline-grid">
+        <!-- Stage 1 -->
+        <div class="pipe-card">
+          <div>
+            <div class="pipe-top">
+              <span class="stage-badge s1">Section 1 & 2</span>
+              <span class="eng-label">Preprocessing</span>
+            </div>
+            <h3>تنظيف وتطبيع النص العربي</h3>
+            <p class="pipe-desc">إزالة التشكيل، توحيد الألف (أ/إ/آ ← ا)، وتنظيف علامات الترقيم.</p>
+          </div>
+          <div class="pipe-inner-box">
+            <div id="clean-text-out" class="clean-text-val">—</div>
+          </div>
+        </div>
+
+        <!-- Stage 2 -->
+        <div class="pipe-card">
+          <div>
+            <div class="pipe-top">
+              <span id="feat-stage-badge" class="stage-badge s2">Section 5</span>
+              <span id="feat-eng-label" class="eng-label">Sequence IDs</span>
+            </div>
+            <h3 id="feat-title">تحويل الكلمات لأرقام</h3>
+            <p id="feat-desc" class="pipe-desc">تحويل الكلمات لـ Token IDs مع الحفاظ على الترتيب و Padding لطول 40.</p>
+          </div>
+          <div class="pipe-inner-box">
+            <div id="feat-out" class="seq-val">—</div>
+          </div>
+        </div>
+
+        <!-- Stage 3 -->
+        <div class="pipe-card">
+          <div>
+            <div class="pipe-top">
+              <span class="stage-badge s3">Section 6</span>
+              <span class="eng-label">Self-Attention</span>
+            </div>
+            <h3>تفسير الكلمات المؤثرة</h3>
+            <p class="pipe-desc">
+              تلوين الكلمات حسب تأثيرها:
+              <span style="color:var(--safe); font-weight:700;">آمن</span>،
+              <span style="color:var(--neg); font-weight:700;">نفي/سياق</span>،
+              <span style="color:var(--unsafe); font-weight:700;">خطر</span>.
+            </p>
+          </div>
+          <div class="pipe-inner-box">
+            <div id="tokens-out" class="tokens-wrap"><span style="color:var(--text-secondary);">—</span></div>
+          </div>
+        </div>
+
+        <!-- Stage 4 -->
+        <div class="pipe-card">
+          <div>
+            <div class="pipe-top">
+              <span class="stage-badge s4">Output Layer</span>
+              <span class="eng-label">Softmax</span>
+            </div>
+            <h3>توزيع الاحتمالات (3 فئات)</h3>
+          </div>
+          <div class="probs-wrap">
+            <div class="prob-row">
+              <div class="prob-meta">
+                <span style="color:var(--safe);">آمن للأطفال (Safe)</span>
+                <span id="prob-Safe-txt">0%</span>
+              </div>
+              <div class="bar-bg"><div id="prob-Safe-bar" class="bar-fill" style="width:0%; background:var(--safe);"></div></div>
+            </div>
+            <div class="prob-row">
+              <div class="prob-meta">
+                <span style="color:var(--sup);">يحتاج إشراف (Supervision)</span>
+                <span id="prob-Supervision-txt">0%</span>
+              </div>
+              <div class="bar-bg"><div id="prob-Supervision-bar" class="bar-fill" style="width:0%; background:var(--sup);"></div></div>
+            </div>
+            <div class="prob-row">
+              <div class="prob-meta">
+                <span style="color:var(--unsafe);">محظور / خطير (Unsafe)</span>
+                <span id="prob-Unsafe-txt">0%</span>
+              </div>
+              <div class="bar-bg"><div id="prob-Unsafe-bar" class="bar-fill" style="width:0%; background:var(--unsafe);"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- TAB 2: METRICS & CONFUSION MATRIX -->
+  <section id="tab-metrics" class="tab-panel">
+    <div class="grid-top">
+      <div class="card">
+        <div class="card-title"><span>نتائج التقييم الحقيقية على بيانات الاختبار (Test Set)</span></div>
+        <table>
+          <thead>
+            <tr>
+              <th>النموذج</th>
+              <th>النوع / المرجع في السكاشن</th>
+              <th>الدقة (Test Accuracy)</th>
+            </tr>
+          </thead>
+          <tbody id="metrics-table-body"></tbody>
+        </table>
+
+        <div class="card-title" style="margin-top:22px;"><span>تقرير التفصيل لنموذج GRU + Attention (Precision / Recall / F1)</span></div>
+        <table>
+          <thead>
+            <tr>
+              <th>الفئة</th>
+              <th>Precision</th>
+              <th>Recall</th>
+              <th>F1-Score</th>
+            </tr>
+          </thead>
+          <tbody id="report-table-body"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>مصفوفة الارتباك التفاعلية (GRU + Attention Confusion Matrix)</span></div>
+        <p style="font-size:0.82rem; color:var(--text-secondary);">اضغط على أي خلية في المصفوفة لقراءة التفسير الهندسي للأخطاء:</p>
+        <div id="cm-grid" class="cm-grid"></div>
+        <div id="cm-explain" class="pipe-inner-box" style="margin-top:12px; font-size:0.85rem; color:#cbd5e1; min-height:60px;">
+          الخلايا الخضراء تمثل التوقعات الصحيحة على القطر الرئيسي.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: AUDIT LOG & PARENTAL CONTROLS -->
+  <section id="tab-parental" class="tab-panel">
+    <div class="grid-top">
+      <div class="card">
+        <div class="card-title"><span>قائمة الحظر المخصصة للوالدين (Custom Blocklist)</span></div>
+        <p style="font-size:0.83rem; color:var(--text-secondary); margin-bottom:12px;">
+          أضف أي كلمة تريد حجبها فورًا بغض النظر عن تصنيف النموذج:
+        </p>
+        <div class="inline-form">
+          <input type="text" id="block-word-input" placeholder="اكتب كلمة للحظر (مثال: رعب، قمار، سلاح)..." />
+          <button class="btn-sm" onclick="addBlockedWord()">+ إضافة</button>
+        </div>
+        <div id="blocked-words-list"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>سجل الفحوصات الأخيرة (Session Audit Log)</span></div>
+        <table>
+          <thead>
+            <tr>
+              <th>النص</th>
+              <th>النموذج</th>
+              <th>العمر</th>
+              <th>القرار</th>
+            </tr>
+          </thead>
+          <tbody id="audit-log-body">
+            <tr><td colspan="4" style="color:var(--text-secondary); text-align:center;">لا توجد عمليات فحص بعد.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+  let selectedAge = "4-7";
+  let selectedModel = "GRU_Attention";
+  let customBlockedWords = JSON.parse(localStorage.getItem("akcf_blocked") || '["قمار", "مخدرات"]');
+  let auditLog = [];
+
+  let cachedPayloadKey = "";
+  let cachedResponse = null;
+  let activeController = null;
+
+  const arabicLabels = {
+    Safe: "✅ محتوى آمن للأطفال (Safe)",
+    Supervision: "⚠️ يحتاج إشراف الوالدين (Supervision)",
+    Unsafe: "🚫 محتوى محظور / غير مناسب (Unsafe)"
+  };
+  const shortLabels = { Safe: "آمن", Supervision: "إشراف", Unsafe: "محظور" };
+  const displayNames = {
+    GRU_Attention: "GRU + Attention",
+    GRU: "GRU",
+    LSTM: "LSTM",
+    SimpleRNN: "SimpleRNN",
+    NaiveBayes: "Naive Bayes"
+  };
+
+  document.querySelectorAll("#age-pills .pill").forEach(p => {
+    p.onclick = () => {
+      document.querySelectorAll("#age-pills .pill").forEach(x => x.classList.remove("active"));
+      p.classList.add("active");
+      selectedAge = p.dataset.val;
+      const text = document.getElementById("input-text").value.trim();
+      const key = `${text}|${customBlockedWords.join(",")}`;
+      if (cachedResponse && cachedPayloadKey === key) {
+        renderResult(cachedResponse, true);
+      } else {
+        runAnalysis(false);
+      }
+    };
+  });
+
+  document.querySelectorAll("#model-pills .pill").forEach(p => {
+    p.onclick = () => {
+      document.querySelectorAll("#model-pills .pill").forEach(x => x.classList.remove("active"));
+      p.classList.add("active");
+      selectedModel = p.dataset.val;
+      const text = document.getElementById("input-text").value.trim();
+      const key = `${text}|${customBlockedWords.join(",")}`;
+      if (cachedResponse && cachedPayloadKey === key) {
+        renderResult(cachedResponse, true);
+      } else {
+        runAnalysis(false);
+      }
+    };
+  });
+
+  function switchTab(tabId, btn) {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("tab-" + tabId).classList.add("active");
+  }
+
+  function setPreset(txt) {
+    document.getElementById("input-text").value = txt;
+    runAnalysis(true);
+  }
+
+  function renderBlockedWords() {
+    const container = document.getElementById("blocked-words-list");
+    container.innerHTML = customBlockedWords.map((w, idx) => `
+      <span class="blocked-chip">
+        ${w}
+        <button onclick="removeBlockedWord(${idx})">×</button>
+      </span>
+    `).join("");
+    localStorage.setItem("akcf_blocked", JSON.stringify(customBlockedWords));
+  }
+
+  function addBlockedWord() {
+    const inp = document.getElementById("block-word-input");
+    const val = inp.value.trim();
+    if (val && !customBlockedWords.includes(val)) {
+      customBlockedWords.push(val);
+      inp.value = "";
+      renderBlockedWords();
+      runAnalysis(true);
+    }
+  }
+
+  function removeBlockedWord(idx) {
+    customBlockedWords.splice(idx, 1);
+    renderBlockedWords();
+    runAnalysis(true);
+  }
+
+  function renderResult(data, fromCache = false) {
+    const ageModels = (data.by_age && data.by_age[selectedAge]) ? data.by_age[selectedAge] : data.all_models;
+    const chosen = ageModels[selectedModel] || ageModels["GRU_Attention"];
+
+    // Stage 1
+    document.getElementById("clean-text-out").textContent = data.clean_text;
+
+    // Stage 2
+    const featBadge = document.getElementById("feat-stage-badge");
+    const featEng = document.getElementById("feat-eng-label");
+    const featTitle = document.getElementById("feat-title");
+    const featDesc = document.getElementById("feat-desc");
+    const featOut = document.getElementById("feat-out");
+
+    if (selectedModel === "NaiveBayes") {
+      featBadge.textContent = "Section 4";
+      featEng.textContent = "Bag of Words";
+      featTitle.textContent = "عدّ تكرار الكلمات (BoW)";
+      featDesc.textContent = "حساب تكرار كل كلمة من القاموس بغض النظر عن ترتيبها (Section 4).";
+      featOut.textContent = data.bow_counts.map(x => `${x.word}: ${x.count}`).join(" | ") || "لا توجد كلمات مطابقة في القاموس";
+    } else {
+      featBadge.textContent = selectedModel === "GRU_Attention" ? "Section 5 & 6" : "Section 5";
+      featEng.textContent = "Sequence IDs";
+      featTitle.textContent = "تحويل الكلمات لأرقام";
+      featDesc.textContent = "تحويل الكلمات لـ Token IDs مع الحفاظ على الترتيب و Padding لطول 40.";
+      featOut.textContent = "[" + data.sequence_ids.slice(0, 15).join(", ") + ", ... (40)]";
+    }
+
+    // Stage 3
+    document.getElementById("tokens-out").innerHTML = data.explained_tokens.map(t =>
+      `<span class="tok ${t.role}">${t.token}</span>`
+    ).join("");
+
+    // Stage 4
+    ["Safe", "Supervision", "Unsafe"].forEach(cls => {
+      const pct = Math.round((chosen.probabilities[cls] || 0) * 100);
+      document.getElementById(`prob-${cls}-txt`).textContent = `${pct}%`;
+      document.getElementById(`prob-${cls}-bar`).style.width = `${pct}%`;
+    });
+
+    // Final Decision Box
+    const box = document.getElementById("decision-box");
+    box.className = "decision-box " + chosen.label;
+    document.getElementById("decision-label").textContent = arabicLabels[chosen.label];
+    document.getElementById("decision-conf").textContent = `ثقة ${chosen.confidence}%`;
+    document.getElementById("decision-reason").textContent = chosen.reason;
+    document.getElementById("latency-badge").textContent = fromCache ? "0 ms (Instant)" : `${data.latency_ms} ms`;
+    document.getElementById("pipeline-status").textContent = `تم التحليل بنجاح عبر (${displayNames[selectedModel]}) لعمر (${selectedAge}) ✓`;
+
+    const policyWrap = document.getElementById("policy-badge-wrap");
+    if (chosen.policy_adjusted) {
+      policyWrap.innerHTML = `<span class="policy-note">⚙️ تصنيف النموذج الخام كان (${shortLabels[chosen.raw_label]}) وتم تعديله تلقائيًا ليناسب الفئة العمرية (${selectedAge})</span>`;
+    } else {
+      policyWrap.innerHTML = "";
+    }
+
+    // All 5 Models Comparison
+    const order = ["GRU_Attention", "GRU", "LSTM", "SimpleRNN", "NaiveBayes"];
+    document.getElementById("all-models-grid").innerHTML = order.map(m => {
+      const item = ageModels[m];
+      if (!item) return "";
+      const isSelected = m === selectedModel ? "selected" : "";
+      return `
+        <div class="mini-model-card ${isSelected}">
+          <div>
+            <div style="font-weight:800; font-size:0.84rem;">${displayNames[m]}</div>
+            <div style="font-size:0.74rem; color:var(--text-secondary);">ثقة ${item.confidence}%</div>
+          </div>
+          <span class="tag ${item.label}">${shortLabels[item.label]}</span>
+        </div>
+      `;
+    }).join("");
+  }
+
+  async function runAnalysis(logEntry = false) {
+    const text = document.getElementById("input-text").value.trim();
+    if (!text) return;
+
+    if (activeController) activeController.abort();
+    activeController = new AbortController();
+
+    const btn = document.getElementById("analyze-btn");
+    const statusTxt = document.getElementById("pipeline-status");
+    btn.disabled = true;
+    btn.textContent = "⏳ جاري تحليل النص بالشبكات العصبية...";
+    statusTxt.textContent = "جاري تشغيل مراحل المعالجة...";
+
+    try {
+      const res = await fetch("/api/predict", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: activeController.signal,
+        body: JSON.stringify({
+          text,
+          age_group: selectedAge,
+          selected_model: selectedModel,
+          custom_blocked_words: customBlockedWords
+        })
+      });
+      const data = await res.json();
+      if (data.error) return alert(data.error);
+
+      cachedPayloadKey = `${text}|${customBlockedWords.join(",")}`;
+      cachedResponse = data;
+
+      renderResult(data, false);
+
+      if (logEntry) {
+        const ageModels = (data.by_age && data.by_age[selectedAge]) ? data.by_age[selectedAge] : data.all_models;
+        const chosen = ageModels[selectedModel];
+        auditLog.unshift({ text, model: displayNames[selectedModel], age: selectedAge, label: chosen.label });
+        auditLog = auditLog.slice(0, 12);
+        document.getElementById("audit-log-body").innerHTML = auditLog.map(row => `
+          <tr>
+            <td>${row.text.slice(0, 42)}${row.text.length > 42 ? "..." : ""}</td>
+            <td>${row.model}</td>
+            <td>${row.age}</td>
+            <td><span class="tag ${row.label}">${shortLabels[row.label]}</span></td>
+          </tr>
+        `).join("");
+      }
+    } catch (err) {
+      if (err.name !== "AbortError") console.error(err);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "🔍 فحص المحتوى الآن بالذكاء الاصطناعي";
+    }
+  }
+
+  async function loadMetrics() {
+    const res = await fetch("/api/metrics");
+    const m = await res.json();
+
+    const meta = {
+      NaiveBayes: "إحصائي تقليدي (Section 4 - Bag of Words)",
+      SimpleRNN: "شبكة متكررة بسيطة (Section 5 - Sequence)",
+      LSTM: "ذاكرة طويلة قصيرة المدى (Section 5 - Sequence)",
+      GRU: "وحدة بوابات متكررة (Section 5 - Sequence)",
+      GRU_Attention: "وحدة بوابات + آلية الانتباه الذاتي (Section 6 - Self-Attention)"
+    };
+
+    document.getElementById("metrics-table-body").innerHTML = Object.entries(m.accuracies).map(([k, v]) => `
+      <tr>
+        <td style="font-weight:800;">${displayNames[k] || k}</td>
+        <td style="color:var(--text-secondary);">${meta[k] || ""}</td>
+        <td style="color:var(--safe); font-weight:800;">${v}%</td>
+      </tr>
+    `).join("");
+
+    const rep = m.gru_classification_report;
+    document.getElementById("report-table-body").innerHTML = m.classes.map(cls => `
+      <tr>
+        <td style="font-weight:800;">${cls}</td>
+        <td>${(rep[cls].precision * 100).toFixed(1)}%</td>
+        <td>${(rep[cls].recall * 100).toFixed(1)}%</td>
+        <td>${(rep[cls]["f1-score"] * 100).toFixed(1)}%</td>
+      </tr>
+    `).join("");
+
+    const cm = m.gru_confusion_matrix;
+    const cmDiv = document.getElementById("cm-grid");
+    cmDiv.innerHTML = "";
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 3; c++) {
+        const isDiag = r === c;
+        const cell = document.createElement("div");
+        cell.className = "cm-cell" + (isDiag ? " diag" : "");
+        cell.innerHTML = `<div style="font-size:1.3rem; font-weight:800;">${cm[r][c]}</div>
+                          <div style="font-size:0.72rem; color:var(--text-secondary);">${m.classes[r]} → ${m.classes[c]}</div>`;
+        cell.onclick = () => {
+          const msg = isDiag
+            ? `✅ تصنيف صحيح: ${cm[r][c]} عينة من فئة (${m.classes[r]}) تم التعرف عليها بدقة.`
+            : `⚠️ خطأ تصنيف: ${cm[r][c]} عينة حقيقية من فئة (${m.classes[r]}) توقعها الموديل كـ (${m.classes[c]}). في حماية الأطفال نحرص على تقليل تسرب Unsafe إلى Safe لأقل حد ممكن.`;
+          document.getElementById("cm-explain").textContent = msg;
+        };
+        cmDiv.appendChild(cell);
+      }
+    }
+  }
+
+  renderBlockedWords();
+  loadMetrics();
+  runAnalysis(true);
+</script>
+</body>
+</html>
